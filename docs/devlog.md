@@ -44,3 +44,21 @@
 - 次にやること
   - 段階2: バックエンドとDB(建物テーブル設計、FastAPIで建物一覧API、フロントで取得して描画)
   - GitHubアカウントの用意(段階4.5までに)
+
+## 2026-11-19 段階2(前半): DBとAPI
+
+- やったこと
+  - テーブル設計: `building_kinds`(種類。code主キー、label、color)と`buildings`(id主キー、name、kind_code外部キー、x、z、height)の2テーブル。種類を別テーブルにしたのは、段階3で電力パターンの列を足しやすくするため
+  - SQLAlchemyのモデル(`models.py`)、接続設定(`database.py`)、テーブル作成(`create_tables.py`)
+  - seed(`seed.py` + `seed_data.py`): 全削除→再登録で何度でも同じ結果になる(冪等)。外部キーのエラーも体験
+  - `GET /buildings`(FastAPI + Pydanticスキーマ`schemas.py`)。種類の情報を入れ子で返す
+  - 役目を終えた`db_check.py`を削除
+- 学んだこと・つまずき
+  - 開発を始める前に**MariaDBを起動する**(XAMPPのStart)。停止中は`WinError 10061`(接続拒否)になる。コードの問題ではない
+  - ターミナルの日本語の文字化けは表示だけの問題のことが多い。`HEX()`で16進数を見ればデータが壊れているか判別できる(UTF-8の「公」=`E585AC`)。ブラウザや`/docs`では正しく見える
+  - `Internal Server Error`の原因はブラウザではなく、サーバーを動かしているターミナルのトレースバックにある。今回はスキーマの`y:float`が`z:float`の書き間違いで、`Field required`と出た
+  - `response_model`は、DBのデータがAPIの約束(スキーマ)を満たすかを毎回検証してくれる
+  - 削除は「建物→種類」、登録は「種類→建物」の順(外部キーの制約)
+- 次にやること
+  - 2-5: フロントでAPIから取得して描画(CORS、fetch、useEffect)
+  - GitHubアカウントの用意(段階4.5までに)

@@ -1,7 +1,8 @@
 import os
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine,text
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase,sessionmaker
 
 load_dotenv()
 
@@ -11,7 +12,7 @@ url = (
 )
 
 engine = create_engine(url)
+SessionLocal = sessionmaker(bind = engine)
 
-with engine.connect() as conn:
-    result = conn.execute(text("SELECT VERSION()"))
-    print("接続成功:",result.scalar())
+class Base(DeclarativeBase):
+    pass
