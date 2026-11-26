@@ -62,3 +62,19 @@
 - 次にやること
   - 2-5: フロントでAPIから取得して描画(CORS、fetch、useEffect)
   - GitHubアカウントの用意(段階4.5までに)
+
+## 2026-11-26 段階2(後半): フロントとAPIの接続
+
+- やったこと
+  - FastAPIにCORS許可を追加(`localhost:5173`からのGETのみ)
+  - `src/api.ts`で`fetchBuildings()`を作成し、`useEffect`で取得して描画。取得失敗は画面に表示
+  - 型をAPIの形に変更し、フロント側の固定データ(`data/buildings.ts`、`data/kindStyles.ts`)を削除。READMEに起動手順を追記
+- 学んだこと・つまずき
+  - ポートが違うだけで「別の住所」扱いになり、CORSの許可が必要
+  - `add_middleware`を`add_api_route`と書き間違え、`unexpected keyword argument`になった。引数でなく呼んでいる関数が違う場合がある
+  - JSXの表示用の式は`return`の中に書く。外に書くと何も表示されず、lintの`no-unused-expressions`が出る
+  - `useEffect(..., [])`の`[]`は「最初に1回だけ」の指定
+- 段階2 完了(建物情報が DB → API → 3D の経路で表示される)
+- 次にやること
+  - 段階3: 擬似センサー(電力・温度の生成)、色分け、時刻スライダー、昼夜表現
+  - GitHubアカウントの用意(段階4.5までに)

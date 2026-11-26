@@ -1,12 +1,22 @@
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { buildings } from './data/buildings'
-import { kindStyles } from './data/kindStyles'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { fetchBuildings } from './api'
+import type { Building } from './types'
+
 
 function App() {
+  const [buildings, setBuildings] = useState<Building[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const selected = buildings.find((b) => b.id === selectedId)
+
+  useEffect(() => {
+    fetchBuildings()
+      .then(setBuildings)
+      .catch((e) => setError(e.message))
+  }, [])
+
 
   return (
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
@@ -22,9 +32,11 @@ function App() {
         borderRadius: 6,
         zIndex: 10,
       }}>
-        {selected
-          ? `${selected.name} (${kindStyles[selected.kind].label})`
-          : '建物をクリックしてください'}
+        {error
+          ? `読み込みに失敗しました: ${error}`
+          : selected
+            ? `${selected.name} (${selected.kind.label})`
+            : '建物をクリックしてください'}
       </div>
 
       {/* 3D空間 */}
@@ -55,7 +67,7 @@ function App() {
             <boxGeometry args={[2, b.height, 2]} />
 
             <meshStandardMaterial
-              color={kindStyles[b.kind].color}
+              color={b.kind.color}
               emissive={b.id === selectedId ? '#ffffff' : '#000000'}
               emissiveIntensity={0.4}
             />

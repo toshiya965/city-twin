@@ -2,7 +2,7 @@
 
 3Dの仮想都市で、電力・温度などのデータを可視化し、シナリオ(猛暑・停電など)と施策を切り替えて結果を比較できるデジタルツイン管理システム。
 
-> 開発中(段階0: 環境準備)。詳細な企画と計画は [docs/plan.md](docs/plan.md)、作業記録は [docs/devlog.md](docs/devlog.md) を参照。
+> 開発中(段階2まで完了: 建物情報を DB → API → 3D の経路で表示)。詳細な企画と計画は [docs/plan.md](docs/plan.md)、作業記録は [docs/devlog.md](docs/devlog.md) を参照。
 
 ## 技術構成(予定)
 
@@ -10,6 +10,30 @@
 - バックエンド: Python + FastAPI
 - データベース: MySQL(開発環境はXAMPP付属のMariaDB)
 - リアルタイム通信: WebSocket
+
+## 起動手順(Windows)
+
+### 初回のみ
+
+1. DB `city_twin` と専用ユーザーを作成する。
+2. `backend/.env.example` を `backend/.env` にコピーし、パスワードを設定する。
+3. バックエンドの準備と初期データの登録(`backend/` で実行)。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe create_tables.py
+.\.venv\Scripts\python.exe seed.py
+```
+
+4. フロントエンドの準備(`frontend/` で `npm install`)。
+
+### 毎回
+
+1. MariaDB(MySQL)を起動する(XAMPPの「Start」)。
+2. バックエンド(`backend/` で実行): `.\.venv\Scripts\python.exe -m uvicorn main:app --reload`
+3. フロントエンド(別のターミナルで `frontend/` で実行): `npm run dev`
+4. ブラウザで <http://localhost:5173> を開く。API仕様書は <http://127.0.0.1:8000/docs>。
 
 ## ディレクトリ
 
