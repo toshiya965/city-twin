@@ -10,6 +10,9 @@ PEAK_KW = {
     "park": 5,
 }
 
+# 電力を供給する側の種類(これ以外は消費する側)
+SUPPLY_KINDS = {"solar", "substation"}
+
 # 気温の影響。(冷房の係数, 暖房の係数) = 基準の気温から1℃離れるごとに増える割合
 TEMP_SENSITIVITY = {
     "house": (0.05, 0.04),

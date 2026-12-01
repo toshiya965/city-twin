@@ -1,11 +1,12 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI,HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 
 from database import SessionLocal
-from models import Building
-from schemas import BuildingOut
+from models import Building, Measurement, Weather
+from profiles import SUPPLY_KINDS
+from schemas import BuildingOut, DayOut
 
 app = FastAPI()
 
@@ -31,3 +32,37 @@ def read_root():
 @app.get("/buildings",response_model=list[BuildingOut])
 def list_buildings(db:Session = Depends(get_db)):
     return db.scalars(select(Building).order_by(Building.id)).all()
+
+@app.get("/scenarios/{scenario_code}/day", response_model=DayOut)
+def get_day(scenario_code: str, db: Session = Depends(get_db)):
+    weather = db.scalars(
+        select(Weather).where(Weather.scenario_code == scenario_code).order_by(Weather.slot)
+    ).all()
+    if not weather:
+        raise HTTPException(status_code=404, detail="シナリオのデータがありません")
+
+    rows = db.execute(
+        select(Measurement.building_id, Measurement.slot, Measurement.power_kw, Building.kind_code)
+        .join(Building, Measurement.building_id == Building.id)
+        .where(Measurement.scenario_code == scenario_code)
+        .order_by(Measurement.building_id, Measurement.slot)
+    ).all()
+
+    demand = [0.0] * len(weather)
+    supply = [0.0] * len(weather)
+    power: dict[int, list[float]] = {}
+
+    for building_id, slot, value, kind_code in rows:
+        power.setdefault(building_id, []).append(value)
+        if kind_code in SUPPLY_KINDS:
+            supply[slot] += value
+        else:
+            demand[slot] += value
+
+    return DayOut(
+        scenario_code=scenario_code,
+        temperatures=[w.temperature for w in weather],
+        demand_kw=demand,
+        supply_kw=supply,
+        power_kw=power,
+    )

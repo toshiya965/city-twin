@@ -17,3 +17,10 @@ class BuildingOut(BaseModel):
     z:float
     height:float
     kind:BuildingKindOut
+
+class DayOut(BaseModel):
+    scenario_code: str
+    temperatures: list[float]
+    demand_kw: list[float]
+    supply_kw: list[float]
+    power_kw: dict[int, list[float]]
