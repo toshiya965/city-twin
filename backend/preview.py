@@ -1,22 +1,19 @@
-# 生成ルールの確認用: 1日分の街全体の需要を、通常日と猛暑日で表示する(DB不要)
+# 確認用: シナリオと施策の組み合わせの結果を一覧表示する(DB不要)
 
-from profiles import PEAK_KW
+from engine import BuildingSpec, simulate_day
+from scenarios import MEASURES, SCENARIOS
 from seed_data import BUILDINGS
-from simulation import power_kw, temperature
 
-consumers = [b for b in BUILDINGS if b["kind_code"] in PEAK_KW]
+city = [BuildingSpec(b["id"], b["kind_code"], b.get("capacity_kw")) for b in BUILDINGS]
+patterns = [[], *[[code] for code in MEASURES], list(MEASURES)]
 
-
-def demand(hour: float, t_min: float, t_max: float) -> float:
-    temp = temperature(hour, t_min, t_max)
-    return sum(power_kw(b["kind_code"], b["id"], hour, temp) for b in consumers)
-
-
-print("時刻 | 通常日(kW) | 猛暑日(kW)")
-for hour in range(0, 24):
-    print(f"{hour:>4} | {demand(hour, 18, 26):>10.0f} | {demand(hour, 28, 36):>10.0f}")
-
-slots = [i / 4 for i in range(96)]  # 15分刻み
-print()
-print(f"最大需要 通常日: {max(demand(h, 18, 26) for h in slots):.0f} kW")
-print(f"最大需要 猛暑日: {max(demand(h, 28, 36) for h in slots):.0f} kW")
+for scenario in SCENARIOS.values():
+    print(f"\n== {scenario.label}")
+    print(f"{'施策':<10} {'需要kWh':>8} {'最大kW':>7} {'不足kWh':>8} {'不足時間':>6} {'費用万円':>7} {'CO2 t':>6}")
+    for codes in patterns:
+        s = simulate_day(city, scenario, [MEASURES[c] for c in codes]).summary
+        name = "なし" if not codes else "すべて" if len(codes) > 1 else codes[0]
+        print(
+            f"{name:<10} {s.demand_kwh:>10.0f} {s.peak_demand_kw:>8.0f} {s.shortage_kwh:>9.0f}"
+            f" {s.shortage_slots / 4:>8.2f}h {s.cost_yen / 10000:>8.1f} {s.co2_kg / 1000:>6.2f}"
+        )

@@ -23,17 +23,27 @@ def temperature(hour:float, t_min: float = 18.0, t_max: float = 26.0) -> float:
         progress = ((hour - 14) % 24) /15
         weight = (1 + cos(pi * progress)) /2
     return t_min + (t_max - t_min) * weight
-def temperature_factor(kind:str,temp:float)->float:
+def temperature_factor(
+    kind: str, temp: float, cool_from: float = 24.0, heat_below: float = 18.0
+) -> float:
     """気温による電力の増加率を返す(1.0なら増減なし)。"""
-    cooling , heating = TEMP_SENSITIVITY[kind]
-    return 1 + max(0, temp - 24)* cooling + max(0,18 - temp) * heating
+    cooling, heating = TEMP_SENSITIVITY[kind]
+    return 1 + max(0, temp - cool_from) * cooling + max(0, heat_below - temp) * heating
 
-def power_kw(kind:str, building_id:int, hour:float, temp:float,seed:int = 1)-> float:
+def power_kw(
+    kind: str,
+    building_id: int,
+    hour: float,
+    temp: float,
+    seed: int = 1,
+    cool_from: float = 24.0,
+    heat_below: float = 18.0,
+) -> float:
     """建物の消費電力(kw)を返す。同じ引数なら、必ず同じ値になる"""
     base = PEAK_KW[kind] * interpolate(LOAD_PROFILES[kind],hour)
     rng = Random(f"{seed}:{building_id}:{float(hour)}")
     noise = 1 + rng.uniform(-0.05,0.05)
-    return base * temperature_factor(kind,temp) * noise
+    return base * temperature_factor(kind, temp, cool_from, heat_below) * noise
 
 def solar_kw(hour:float, peak_kw:float) -> float:
     """太陽光の発電量(kw)を返す。6時から18時まで発電し、正午が最大"""
