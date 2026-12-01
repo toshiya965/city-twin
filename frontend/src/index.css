@@ -1,9 +1,104 @@
 /* 画面全体を3D表示に使うための最小スタイル */
 html,
 body,
-#root {
+#root,
+.app {
   margin: 0;
   width: 100%;
   height: 100%;
   background: #101820;
+}
+
+.app {
+  position: relative;
+  font-family: system-ui, sans-serif;
+}
+
+/* 3Dの上に重ねるパネル */
+.panel {
+  position: absolute;
+  z-index: 10;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.65);
+  color: white;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.info-panel {
+  top: 16px;
+  left: 16px;
+  max-width: calc(100% - 240px);
+}
+
+.mode-panel {
+  top: 16px;
+  right: 16px;
+  width: 160px;
+}
+
+.mode-panel .buttons {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.mode-panel button {
+  flex: 1;
+  padding: 4px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.mode-panel button[aria-pressed='true'] {
+  background: white;
+  color: black;
+}
+
+.mode-panel .bar {
+  height: 10px;
+  border-radius: 3px;
+}
+
+.mode-panel .bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.mode-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mode-panel .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+}
+
+.time-panel {
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+}
+
+.time-panel .stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.time-panel input {
+  width: 100%;
+}
+
+.shortage {
+  color: #ff8080;
+  font-weight: bold;
 }

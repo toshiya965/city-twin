@@ -24,3 +24,4 @@ class DayOut(BaseModel):
     demand_kw: list[float]
     supply_kw: list[float]
     power_kw: dict[int, list[float]]
+    peak_kw: dict[int, float]  # 色分けの基準。消費側は基準ピーク、供給側は能力

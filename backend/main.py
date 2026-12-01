@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import SessionLocal
 from models import Building, Measurement, Weather
-from profiles import SUPPLY_KINDS
+from profiles import PEAK_KW, SUPPLY_KINDS
 from schemas import BuildingOut, DayOut
 
 app = FastAPI()
@@ -59,10 +59,16 @@ def get_day(scenario_code: str, db: Session = Depends(get_db)):
         else:
             demand[slot] += value
 
+    peak_kw = {
+        b.id: b.capacity_kw if b.kind_code in SUPPLY_KINDS else PEAK_KW[b.kind_code]
+        for b in db.scalars(select(Building)).all()
+    }
+
     return DayOut(
         scenario_code=scenario_code,
         temperatures=[w.temperature for w in weather],
         demand_kw=demand,
         supply_kw=supply,
         power_kw=power,
+        peak_kw=peak_kw,
     )
