@@ -1,8 +1,10 @@
 import { OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
+import { skyAt } from '../sky'
 import type { Building } from '../types'
 
 type Props = {
+  hour: number
   buildings: Building[]
   colorOf: (b: Building) => string
   selectedId: number | null
@@ -10,11 +12,18 @@ type Props = {
 }
 
 // 3D空間の表示だけを担当する
-export function City({ buildings, colorOf, selectedId, onSelect }: Props) {
+export function City({ hour, buildings, colorOf, selectedId, onSelect }: Props) {
+  const sky = skyAt(hour)
+
   return (
     <Canvas camera={{ position: [18, 18, 18] }}>
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[10, 20, 10]} />
+      <color attach="background" args={[sky.background]} />
+      <ambientLight intensity={sky.ambientIntensity} />
+      <directionalLight
+        position={sky.sunPosition}
+        color={sky.sunColor}
+        intensity={sky.sunIntensity}
+      />
 
       {/* 地面 */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} onClick={() => onSelect(null)}>

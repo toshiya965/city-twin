@@ -54,6 +54,7 @@ function App() {
       {day && <TimePanel day={day} slot={slot} onChange={setSlot} />}
 
       <City
+        hour={slot / 4}
         buildings={buildings}
         colorOf={colorOf}
         selectedId={selectedId}
