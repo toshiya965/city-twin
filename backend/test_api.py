@@ -1,0 +1,78 @@
+# APIのテスト。メモリ上のSQLiteを使うので、MariaDBがなくても実行でき、実データに触れない。
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from database import Base
+from main import app, get_db
+from models import Building, BuildingKind, Measurement, SimulationRun
+from seed_data import BUILDINGS, KINDS
+
+engine = create_engine(
+    "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+)
+TestSession = sessionmaker(bind=engine)
+Base.metadata.create_all(engine)
+with TestSession() as db:
+    db.add_all([BuildingKind(**k) for k in KINDS])
+    db.add_all([Building(**b) for b in BUILDINGS])
+    db.commit()
+
+
+def get_test_db():
+    with TestSession() as db:
+        yield db
+
+
+app.dependency_overrides[get_db] = get_test_db
+client = TestClient(app)
+
+
+def check_true(label, condition):
+    assert condition, f"NG {label}"
+    print(f"OK {label}")
+
+
+def post(scenario, measures):
+    return client.post("/runs", json={"scenario_code": scenario, "measure_codes": measures})
+
+
+def count(model):
+    with TestSession() as db:
+        return db.scalar(select(func.count()).select_from(model))
+
+
+catalog = client.get("/catalog").json()
+check_true("条件の一覧", len(catalog["scenarios"]) == 4 and len(catalog["measures"]) == 4)
+
+first = post("heatwave", ["peakcut", "greening"])
+body = first.json()
+check_true("実行すると201", first.status_code == 201)
+check_true("施策は並べ替えて保存", body["measure_codes"] == ["greening", "peakcut"])
+check_true("導入費用", body["investment_man_yen"] == 5000)
+check_true("96点と23棟", len(body["demand_kw"]) == 96 and len(body["power_kw"]) == 23)
+check_true("計測値は2208件", count(Measurement) == 2208)
+
+again = post("heatwave", ["greening", "peakcut", "greening"])
+check_true("同じ条件は200で同じ結果", again.status_code == 200 and again.json()["id"] == body["id"])
+check_true("重複して保存しない", count(SimulationRun) == 1 and count(Measurement) == 2208)
+
+check_true("予算超過は422", post("normal", list(m["code"] for m in catalog["measures"])).status_code == 422)
+check_true("不明なシナリオは422", post("abc", []).status_code == 422)
+check_true("不明な施策は422", post("normal", ["abc"]).status_code == 422)
+check_true("失敗した実行は保存しない", count(SimulationRun) == 1)
+
+post("normal", [])
+runs = client.get("/runs").json()
+check_true("一覧は新しい順", [r["scenario_code"] for r in runs] == ["normal", "heatwave"])
+check_true("詳細を取得", client.get(f"/runs/{body['id']}").json()["demand_kw"] == body["demand_kw"])
+check_true("存在しない結果は404", client.get("/runs/999").status_code == 404)
+
+day = client.get("/scenarios/normal/day").json()
+check_true("画面用のAPIは以前と同じ値", round(day["demand_kw"][56]) == 2281)
+check_true("変電所の基準は能力と同じ", day["peak_kw"]["5"] == 2500)
+check_true("未実行のシナリオは404", client.get("/scenarios/coldwave/day").status_code == 404)
+
+print("すべて成功")

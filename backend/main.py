@@ -1,21 +1,23 @@
-from fastapi import Depends, FastAPI,HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from fastapi.middleware.cors import CORSMiddleware
 
 from database import SessionLocal
-from models import Building, Measurement, Weather
-from profiles import PEAK_KW, SUPPLY_KINDS
-from schemas import BuildingOut, DayOut
+from models import Building, SimulationRun
+from runs import InvalidCondition, create_run, find_run, load_day
+from scenarios import BUDGET_MAN_YEN, MEASURES, SCENARIOS
+from schemas import BuildingOut, CatalogOut, RunDetailOut, RunIn, RunOut
 
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods = ["GET"],
-    allow_headers = ["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
 )
+
 
 def get_db():
     db = SessionLocal()
@@ -25,50 +27,58 @@ def get_db():
         db.close()
 
 
+def to_detail(db: Session, run: SimulationRun) -> RunDetailOut:
+    summary = RunOut.model_validate(run).model_dump()
+    return RunDetailOut(**summary, **load_day(db, run))
+
+
 @app.get("/")
 def read_root():
-    return{"message":"Hello, City Twin!"}
+    return {"message": "Hello, City Twin!"}
 
-@app.get("/buildings",response_model=list[BuildingOut])
-def list_buildings(db:Session = Depends(get_db)):
+
+@app.get("/buildings", response_model=list[BuildingOut])
+def list_buildings(db: Session = Depends(get_db)):
     return db.scalars(select(Building).order_by(Building.id)).all()
 
-@app.get("/scenarios/{scenario_code}/day", response_model=DayOut)
-def get_day(scenario_code: str, db: Session = Depends(get_db)):
-    weather = db.scalars(
-        select(Weather).where(Weather.scenario_code == scenario_code).order_by(Weather.slot)
-    ).all()
-    if not weather:
-        raise HTTPException(status_code=404, detail="シナリオのデータがありません")
 
-    rows = db.execute(
-        select(Measurement.building_id, Measurement.slot, Measurement.power_kw, Building.kind_code)
-        .join(Building, Measurement.building_id == Building.id)
-        .where(Measurement.scenario_code == scenario_code)
-        .order_by(Measurement.building_id, Measurement.slot)
-    ).all()
-
-    demand = [0.0] * len(weather)
-    supply = [0.0] * len(weather)
-    power: dict[int, list[float]] = {}
-
-    for building_id, slot, value, kind_code in rows:
-        power.setdefault(building_id, []).append(value)
-        if kind_code in SUPPLY_KINDS:
-            supply[slot] += value
-        else:
-            demand[slot] += value
-
-    peak_kw = {
-        b.id: b.capacity_kw if b.kind_code in SUPPLY_KINDS else PEAK_KW[b.kind_code]
-        for b in db.scalars(select(Building)).all()
+@app.get("/catalog", response_model=CatalogOut)
+def get_catalog():
+    return {
+        "scenarios": list(SCENARIOS.values()),
+        "measures": list(MEASURES.values()),
+        "budget_man_yen": BUDGET_MAN_YEN,
     }
 
-    return DayOut(
-        scenario_code=scenario_code,
-        temperatures=[w.temperature for w in weather],
-        demand_kw=demand,
-        supply_kw=supply,
-        power_kw=power,
-        peak_kw=peak_kw,
-    )
+
+@app.post("/runs", response_model=RunDetailOut, status_code=201)
+def post_run(body: RunIn, response: Response, db: Session = Depends(get_db)):
+    try:
+        run, created = create_run(db, body.scenario_code, body.measure_codes)
+    except InvalidCondition as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    if not created:
+        response.status_code = 200  # 保存済みの結果を返した
+    return to_detail(db, run)
+
+
+@app.get("/runs", response_model=list[RunOut])
+def list_runs(db: Session = Depends(get_db)):
+    return db.scalars(select(SimulationRun).order_by(SimulationRun.id.desc())).all()
+
+
+@app.get("/runs/{run_id}", response_model=RunDetailOut)
+def get_run(run_id: int, db: Session = Depends(get_db)):
+    run = db.get(SimulationRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="実行結果がありません")
+    return to_detail(db, run)
+
+
+# 画面が使っている暫定のAPI。比較画面を作る段階(4-3)で /runs に置き換える
+@app.get("/scenarios/{scenario_code}/day", response_model=RunDetailOut)
+def get_day(scenario_code: str, db: Session = Depends(get_db)):
+    run = find_run(db, scenario_code, "")
+    if run is None:
+        raise HTTPException(status_code=404, detail="シナリオのデータがありません")
+    return to_detail(db, run)
