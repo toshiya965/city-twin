@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import Building, SimulationRun
-from runs import InvalidCondition, create_run, find_run, load_day
+from runs import InvalidCondition, create_run, load_day
 from scenarios import BUDGET_MAN_YEN, MEASURES, SCENARIOS
 from schemas import BuildingOut, CatalogOut, RunDetailOut, RunIn, RunOut
 
@@ -72,13 +72,4 @@ def get_run(run_id: int, db: Session = Depends(get_db)):
     run = db.get(SimulationRun, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="実行結果がありません")
-    return to_detail(db, run)
-
-
-# 画面が使っている暫定のAPI。比較画面を作る段階(4-3)で /runs に置き換える
-@app.get("/scenarios/{scenario_code}/day", response_model=RunDetailOut)
-def get_day(scenario_code: str, db: Session = Depends(get_db)):
-    run = find_run(db, scenario_code, "")
-    if run is None:
-        raise HTTPException(status_code=404, detail="シナリオのデータがありません")
     return to_detail(db, run)

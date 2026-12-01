@@ -14,9 +14,39 @@ export type Building = {
   kind: BuildingKind
 }
 
-// 1日分のデータ。配列の番号が slot(15分刻みの 0〜95)
-export type DayData = {
+export type Scenario = { code: string; label: string }
+
+export type Measure = {
+  code: string
+  label: string
+  description: string
+  cost_man_yen: number
+}
+
+// 画面で選べる条件の一覧
+export type Catalog = {
+  scenarios: Scenario[]
+  measures: Measure[]
+  budget_man_yen: number
+}
+
+// 実行結果のまとめ
+export type Run = {
+  id: number
   scenario_code: string
+  measure_codes: string[]
+  investment_man_yen: number
+  created_at: string
+  demand_kwh: number
+  peak_demand_kw: number
+  shortage_kwh: number
+  shortage_slots: number
+  cost_yen: number
+  co2_kg: number
+}
+
+// 実行結果の詳細。配列の番号が slot(15分刻みの 0〜95)
+export type RunDetail = Run & {
   temperatures: number[]
   demand_kw: number[]
   supply_kw: number[]

@@ -1,19 +1,13 @@
-import type { DayData } from '../types'
+import { formatNumber, formatTime } from '../format'
+import type { RunDetail } from '../types'
 
 type Props = {
-  day: DayData
+  day: RunDetail
   slot: number
   onChange: (slot: number) => void
 }
 
-// slot(0〜95)を "14:00" の形にする
-function formatTime(slot: number): string {
-  const hour = Math.floor(slot / 4)
-  const minute = (slot % 4) * 15
-  return `${hour}:${String(minute).padStart(2, '0')}`
-}
-
-const kw = (value: number) => `${Math.round(value).toLocaleString()} kW`
+const kw = (value: number) => `${formatNumber(value)} kW`
 
 // 時刻スライダーと、その時刻の気温・需給を表示する
 export function TimePanel({ day, slot, onChange }: Props) {
@@ -27,7 +21,7 @@ export function TimePanel({ day, slot, onChange }: Props) {
         <span>需要 {kw(day.demand_kw[slot])}</span>
         <span>供給 {kw(day.supply_kw[slot])}</span>
         <span className={balance < 0 ? 'shortage' : ''}>
-          {balance < 0 ? `不足 ${kw(-balance)}` : `余裕 ${kw(balance)}`}
+          {balance < 0 ? `⚠ 不足 ${kw(-balance)}` : `余裕 ${kw(balance)}`}
         </span>
       </div>
       <input

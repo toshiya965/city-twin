@@ -1,19 +1,27 @@
-import type { Building, DayData } from './types'
+import type { Building, Catalog, Run, RunDetail } from './types'
 
 const API_URL = 'http://127.0.0.1:8000'
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`)
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, init)
   if (!res.ok) {
-    throw new Error(`APIエラー: ${res.status}`)
+    // 予算超過などは、APIが detail に理由を文章で返す
+    const body = await res.json().catch(() => null)
+    const detail = typeof body?.detail === 'string' ? body.detail : null
+    throw new Error(detail ?? `APIエラー: ${res.status}`)
   }
   return res.json()
 }
 
-export function fetchBuildings(): Promise<Building[]> {
-  return getJson('/buildings')
-}
+export const fetchBuildings = () => request<Building[]>('/buildings')
+export const fetchCatalog = () => request<Catalog>('/catalog')
+export const fetchRuns = () => request<Run[]>('/runs')
+export const fetchRun = (id: number) => request<RunDetail>(`/runs/${id}`)
 
-export function fetchDay(scenarioCode: string): Promise<DayData> {
-  return getJson(`/scenarios/${scenarioCode}/day`)
-}
+// 同じ条件の結果が保存済みなら、それが返る
+export const postRun = (scenarioCode: string, measureCodes: string[]) =>
+  request<RunDetail>('/runs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scenario_code: scenarioCode, measure_codes: measureCodes }),
+  })

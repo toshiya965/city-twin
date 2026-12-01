@@ -70,9 +70,8 @@ check_true("一覧は新しい順", [r["scenario_code"] for r in runs] == ["norm
 check_true("詳細を取得", client.get(f"/runs/{body['id']}").json()["demand_kw"] == body["demand_kw"])
 check_true("存在しない結果は404", client.get("/runs/999").status_code == 404)
 
-day = client.get("/scenarios/normal/day").json()
-check_true("画面用のAPIは以前と同じ値", round(day["demand_kw"][56]) == 2281)
-check_true("変電所の基準は能力と同じ", day["peak_kw"]["5"] == 2500)
-check_true("未実行のシナリオは404", client.get("/scenarios/coldwave/day").status_code == 404)
+normal = client.get(f"/runs/{runs[0]['id']}").json()
+check_true("通常日の14時は以前と同じ需要", round(normal["demand_kw"][56]) == 2281)
+check_true("変電所の基準は能力と同じ", normal["peak_kw"]["5"] == 2500)
 
 print("すべて成功")

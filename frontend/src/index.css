@@ -1,4 +1,3 @@
-/* 画面全体を3D表示に使うための最小スタイル */
 html,
 body,
 #root,
@@ -9,9 +8,178 @@ body,
   background: #101820;
 }
 
+/* 左に操作パネル、右に3D */
 .app {
-  position: relative;
+  display: flex;
+  color: white;
   font-family: system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+.sidebar {
+  box-sizing: border-box;
+  width: 360px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+  background: #161b22;
+  font-size: 14px;
+}
+
+.sidebar h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.sidebar h2 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}
+
+.sidebar select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+}
+
+.sidebar small {
+  display: block;
+  color: #a9b4c0;
+}
+
+.measure {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.measure em {
+  font-style: normal;
+  color: #a9b4c0;
+}
+
+.sidebar meter {
+  width: 100%;
+}
+
+button.run {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  background: #2f81f7;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button.run:disabled {
+  background: #444c56;
+  cursor: not-allowed;
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.picker i,
+.readout i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+table {
+  width: 100%;
+  margin: 8px 0 4px;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 4px 2px;
+  border-bottom: 1px solid #30363d;
+  text-align: right;
+}
+
+th:first-child {
+  text-align: left;
+  font-weight: normal;
+}
+
+.better {
+  color: #6fd08c;
+}
+
+.worse {
+  color: #ff8080;
+}
+
+.chart {
+  margin: 12px 0 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.chart svg text {
+  fill: #a9b4c0;
+  font-size: 10px;
+}
+
+.chart .grid {
+  stroke: #30363d;
+}
+
+.chart .zero {
+  stroke: #a9b4c0;
+}
+
+.chart .cursor {
+  stroke: #ffffff;
+  stroke-opacity: 0.4;
+}
+
+.chart .series {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chart .dot {
+  stroke: #161b22;
+  stroke-width: 2;
+}
+
+.chart .shortage-area {
+  fill: #ff8080;
+  fill-opacity: 0.1;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+}
+
+/* 3Dの表示領域 */
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
 }
 
 /* 3Dの上に重ねるパネル */
@@ -20,7 +188,6 @@ body,
   z-index: 10;
   padding: 8px 12px;
   background: rgba(0, 0, 0, 0.65);
-  color: white;
   border-radius: 6px;
   font-size: 14px;
 }
@@ -37,15 +204,17 @@ body,
   width: 160px;
 }
 
+.view-switch,
 .mode-panel .buttons {
   display: flex;
   gap: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
+.view-switch button,
 .mode-panel button {
   flex: 1;
-  padding: 4px;
+  padding: 4px 8px;
   border: 1px solid #888;
   border-radius: 4px;
   background: transparent;
@@ -53,6 +222,7 @@ body,
   cursor: pointer;
 }
 
+.view-switch button[aria-pressed='true'],
 .mode-panel button[aria-pressed='true'] {
   background: white;
   color: black;
@@ -101,4 +271,32 @@ body,
 .shortage {
   color: #ff8080;
   font-weight: bold;
+}
+
+/* 狭い画面では、3Dを上、操作パネルを下にする */
+@media (max-width: 760px) {
+  .app {
+    flex-direction: column-reverse;
+  }
+
+  .sidebar {
+    width: 100%;
+    height: 45%;
+  }
+
+  .stage {
+    min-height: 0;
+  }
+
+  .mode-panel {
+    width: 110px;
+  }
+
+  .mode-panel small {
+    display: none;
+  }
+
+  .info-panel {
+    max-width: calc(100% - 190px);
+  }
 }
