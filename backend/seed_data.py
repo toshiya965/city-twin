@@ -6,17 +6,18 @@ KINDS = [
     {"code": "shop", "label": "商業施設", "color": "#e6c84f"},
     {"code": "hospital", "label": "病院", "color": "#e8e8e8"},
     {"code": "park", "label": "公園", "color": "#5fbf6a"},
-    {"code": "power", "label": "発電設備", "color": "#b06ad6"},
+    {"code": "solar", "label": "太陽光発電", "color": "#7e57c2"},
+    {"code": "substation", "label": "変電所", "color": "#9e9e9e"},
     {"code": "school", "label": "学校", "color": "#e0605a"},
 ]
 
 BUILDINGS = [
     # 奥の列 z = -10
-    {"id": 1, "name": "発電所A", "kind_code": "power", "x": -10, "z": -10, "height": 2},
+    {"id": 1, "name": "太陽光発電所", "kind_code": "solar", "x": -10, "z": -10, "height": 2, "capacity_kw": 400},
     {"id": 2, "name": "住宅A", "kind_code": "house", "x": -5, "z": -10, "height": 2},
     {"id": 3, "name": "住宅B", "kind_code": "house", "x": 0, "z": -10, "height": 2},
     {"id": 4, "name": "住宅C", "kind_code": "house", "x": 5, "z": -10, "height": 2},
-    {"id": 5, "name": "発電所B", "kind_code": "power", "x": 10, "z": -10, "height": 2},
+    {"id": 5, "name": "変電所", "kind_code": "substation", "x": 10, "z": -10, "height": 2, "capacity_kw": 2500},
     # z = -5
     {"id": 6, "name": "住宅D", "kind_code": "house", "x": -10, "z": -5, "height": 2},
     {"id": 7, "name": "住宅E", "kind_code": "house", "x": -5, "z": -5, "height": 2},

@@ -24,7 +24,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe create_tables.py
 .\.venv\Scripts\python.exe seed.py
+.\.venv\Scripts\python.exe generate.py
 ```
+
+テーブル定義を変更した場合は `reset_db.py`(テーブルを削除して作り直す。データは消える)→ `seed.py` → `generate.py` の順に実行する。電力の数値は実測の統計ではなく、仮定に基づく擬似データ。
 
 4. フロントエンドの準備(`frontend/` で `npm install`)。
 

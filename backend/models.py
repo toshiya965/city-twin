@@ -21,5 +21,22 @@ class Building(Base):
     x: Mapped[float]
     z: Mapped[float]
     height: Mapped[float]
-
+    capacity_kw: Mapped[float | None]
     kind: Mapped["BuildingKind"] = relationship()
+
+class Measurement(Base):
+    __tablename__ = "measurements"
+
+    scenario_code: Mapped[str] = mapped_column(String(20), primary_key=True)
+    building_id: Mapped[int] = mapped_column(ForeignKey("buildings.id"), primary_key=True)
+    slot: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    power_kw: Mapped[float]
+
+
+class Weather(Base):
+    __tablename__ = "weather"
+
+    scenario_code: Mapped[str] = mapped_column(String(20), primary_key=True)
+    slot: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    temperature: Mapped[float]
+

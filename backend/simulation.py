@@ -31,7 +31,7 @@ def temperature_factor(kind:str,temp:float)->float:
 def power_kw(kind:str, building_id:int, hour:float, temp:float,seed:int = 1)-> float:
     """建物の消費電力(kw)を返す。同じ引数なら、必ず同じ値になる"""
     base = PEAK_KW[kind] * interpolate(LOAD_PROFILES[kind],hour)
-    rng = Random(f"{seed}:{building_id}:{hour}")
+    rng = Random(f"{seed}:{building_id}:{float(hour)}")
     noise = 1 + rng.uniform(-0.05,0.05)
     return base * temperature_factor(kind,temp) * noise
 

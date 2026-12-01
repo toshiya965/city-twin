@@ -46,6 +46,7 @@ check_true("ゆらぎは±5%以内", 152 <= value <= 168)
 check("同じ条件なら同じ値", power_kw("office", 13, 12, 21), value)
 check_true("シードが違えば別の値", power_kw("office", 13, 12, 21, seed=2) != value)
 check_true("建物が違えば別の値", power_kw("office", 14, 12, 21) != value)
+check("時刻が12でも12.0でも同じ値", power_kw("office", 13, 12.0, 21), value)
 
 # 太陽光
 check("夜は発電しない", solar_kw(3, 300), 0.0)

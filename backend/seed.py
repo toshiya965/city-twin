@@ -1,10 +1,11 @@
 from sqlalchemy import delete,func,select
 from database import SessionLocal
-from models import  Building,BuildingKind
+from models import  Building,BuildingKind, Measurement
 from seed_data import BUILDINGS, KINDS
 
 with SessionLocal() as session:
     #外部キーの関係で、建物→種類の順に消す
+    session.execute(delete(Measurement))
     session.execute(delete(Building))
     session.execute(delete(BuildingKind))
     #種類→　建物の順に入れる
