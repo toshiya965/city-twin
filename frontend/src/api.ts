@@ -1,7 +1,11 @@
 import type { Building, Catalog, Run, RunDetail } from './types'
 
-const API_URL = 'http://127.0.0.1:8000'
-export const WS_URL = API_URL.replace(/^http/, 'ws')
+// 開発中は、別に動いているAPIサーバーに接続する。公開版は画面と同じURLなので、空文字にする
+const API_URL: string =
+  import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
+
+// WebSocketのURL。https のページからは、暗号化した wss で接続する
+export const WS_URL = (API_URL || window.location.origin).replace(/^http/, 'ws')
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, init)

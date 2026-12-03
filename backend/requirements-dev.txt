@@ -1,0 +1,4 @@
+# 開発とテストに必要なもの
+-r requirements.txt
+httpx==0.28.1
+httpx2==2.16.0

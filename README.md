@@ -21,7 +21,7 @@
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe create_tables.py
 .\.venv\Scripts\python.exe seed.py
 .\.venv\Scripts\python.exe generate.py
@@ -43,6 +43,17 @@ python -m venv .venv
 2. バックエンド(`backend/` で実行): `.\.venv\Scripts\python.exe -m uvicorn main:app --reload`
 3. フロントエンド(別のターミナルで `frontend/` で実行): `npm run dev`
 4. ブラウザで <http://localhost:5173> を開く。API仕様書は <http://127.0.0.1:8000/docs>。
+
+## 公開版の構成
+
+[Dockerfile](Dockerfile) で画面をビルドし、1つのAPIサーバーが画面・API・WebSocketを同じURLで配る。公開版のDBは SQLite で、起動のたびにデータを作り直す(閲覧者の実行結果は再起動で消える)。開発は MariaDB を使う。
+
+| 環境変数 | 意味 | 初期値 |
+|---|---|---|
+| `DATABASE_URL` | DBの接続先。指定がなければ `DB_*` から MySQL の接続先を組み立てる | (公開版は SQLite) |
+| `STATIC_DIR` | 配信する画面のフォルダ | 指定なし(開発では配信しない) |
+| `ALLOWED_ORIGINS` | 別のURLで動く画面を許可する場合の一覧(カンマ区切り) | 開発用の画面 |
+| `VITE_API_URL` | 画面のビルド時に、APIを別のURLにする場合 | 公開版は同じURL |
 
 ## ディレクトリ
 

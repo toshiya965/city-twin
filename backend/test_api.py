@@ -136,4 +136,10 @@ try:
 except Exception as e:
     check_true("存在しない結果は拒否する", "AssertionError" not in type(e).__name__)
 
+check_true("同じサーバーが配る画面からは接続できる", main.is_allowed_origin("https://demo.example", "demo.example"))
+check_true("開発用の画面からは接続できる", main.is_allowed_origin("http://localhost:5173", "127.0.0.1:8000"))
+check_true("別のサイトからは接続できない", not main.is_allowed_origin("https://evil.example", "demo.example"))
+check_true("接続元が不明なら接続できない", not main.is_allowed_origin(None, "demo.example"))
+check_true("生存確認のURL", client.get("/health").json() == {"status": "ok"})
+
 print("すべて成功")

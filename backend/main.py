@@ -1,6 +1,10 @@
+import os
+from urllib.parse import urlsplit
+
 from fastapi import Depends, FastAPI, HTTPException, Response, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,8 +17,15 @@ from schemas import BuildingOut, CatalogOut, RunDetailOut, RunIn, RunOut
 
 app = FastAPI()
 
-# 画面のURL。APIの利用を許可する(WebSocketでも、同じ一覧で接続元を確認する)
-ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+# 別のURLで動く画面のうち、APIの利用を許可するもの(カンマ区切り)。初期値は開発用の画面
+# 公開版は画面とAPIが同じURLなので、指定は不要
+ALLOWED_ORIGINS = os.getenv(
+    "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",")
+
+# 同時に配信できる接続の上限(公開版で、接続が際限なく増えないようにする)
+MAX_STREAMS = 50
+active_streams = 0
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,9 +48,10 @@ def to_detail(db: Session, run: SimulationRun) -> RunDetailOut:
     return RunDetailOut(**summary, **load_day(db, run))
 
 
-@app.get("/")
-def read_root():
-    return {"message": "Hello, City Twin!"}
+@app.get("/health")
+def health():
+    """公開先が、サーバーの生存を確認するためのURL"""
+    return {"status": "ok"}
 
 
 @app.get("/buildings", response_model=list[BuildingOut])
@@ -87,15 +99,37 @@ def read_frames(run_id: int) -> list[dict] | None:
         return None if run is None else build_frames(load_day(db, run))
 
 
+def is_allowed_origin(origin: str | None, host: str | None) -> bool:
+    """WebSocketの接続元が、許可した画面か、このサーバー自身が配っている画面かを調べる"""
+    if not origin:
+        return False
+    return origin in ALLOWED_ORIGINS or urlsplit(origin).netloc == host
+
+
 @app.websocket("/ws/runs/{run_id}")
 async def stream_run(websocket: WebSocket, run_id: int):
+    global active_streams
     # CORSの設定はWebSocketには効かないので、接続元を自分で確認する
-    if websocket.headers.get("origin") not in ALLOWED_ORIGINS:
+    if not is_allowed_origin(websocket.headers.get("origin"), websocket.headers.get("host")):
         await websocket.close(code=1008)
+        return
+    if active_streams >= MAX_STREAMS:
+        await websocket.close(code=1013)  # 混み合っているので、後で接続し直してもらう
         return
     frames = await run_in_threadpool(read_frames, run_id)
     if frames is None:
         await websocket.close(code=4404)
         return
     await websocket.accept()
-    await serve(websocket, frames)
+    active_streams += 1
+    try:
+        await serve(websocket, frames)
+    finally:
+        active_streams -= 1
+
+
+# 公開版では、ビルドした画面のファイルも、このサーバーが配る。
+# API より後に登録しないと、APIのURLまで画面のファイルとして扱われてしまう
+STATIC_DIR = os.getenv("STATIC_DIR")
+if STATIC_DIR:
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="frontend")
