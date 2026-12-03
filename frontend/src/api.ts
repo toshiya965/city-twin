@@ -1,6 +1,7 @@
 import type { Building, Catalog, Run, RunDetail } from './types'
 
 const API_URL = 'http://127.0.0.1:8000'
+export const WS_URL = API_URL.replace(/^http/, 'ws')
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, init)

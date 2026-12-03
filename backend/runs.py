@@ -89,6 +89,21 @@ def create_run(
     return run, True
 
 
+def build_frames(day: dict) -> list[dict]:
+    """1日分のデータを、時刻ごとの1コマ(配信する単位)に並べ替える。"""
+    return [
+        {
+            "slot": slot,
+            "temperature": day["temperatures"][slot],
+            "demand_kw": day["demand_kw"][slot],
+            "supply_kw": day["supply_kw"][slot],
+            "power_kw": {id_: values[slot] for id_, values in day["power_kw"].items()},
+            "served": {id_: values[slot] for id_, values in day["served"].items()},
+        }
+        for slot in range(len(day["temperatures"]))
+    ]
+
+
 def load_day(db: Session, run: SimulationRun) -> dict:
     """保存した1日分を、画面で使う形にまとめる。"""
     slots = db.scalars(

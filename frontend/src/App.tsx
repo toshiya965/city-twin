@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
 import { fetchBuildings, fetchCatalog, fetchRun, fetchRuns, postRun } from './api'
+import { BuildingChart } from './components/BuildingChart'
 import { City } from './components/City'
 import { ComparePanel } from './components/ComparePanel'
 import { ConditionPanel } from './components/ConditionPanel'
 import { ModePanel } from './components/ModePanel'
 import { TimePanel } from './components/TimePanel'
+import { frameAt } from './frame'
 import { runLabel } from './format'
 import { BLACKOUT_COLOR, heatColor } from './heat'
 import type { Building, Catalog, ColorMode, Run, RunDetail } from './types'
+import { useLiveStream } from './useLiveStream'
+
+const INITIAL_SLOT = 56 // 14:00
 
 // 電力の色を使わない種類(供給設備と公園は、種類の色のまま)
 const NO_HEAT = ['solar', 'substation', 'park']
@@ -26,13 +31,20 @@ function App() {
   const [scenarioCode, setScenarioCode] = useState(FIRST_SCENARIO)
   const [measureCodes, setMeasureCodes] = useState<string[]>([])
   const [busy, setBusy] = useState(true)
-  const [slot, setSlot] = useState(56) // 14:00
+  const [slot, setSlot] = useState(INITIAL_SLOT)
   const [mode, setMode] = useState<ColorMode>('power')
   const [error, setError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
   const selected = buildings.find((b) => b.id === selectedId)
   const shown = view === 'b' && runB ? runB : runA
+  const lastSlot = shown ? shown.temperatures.length - 1 : 95
+
+  // サーバーから届く1コマで、時刻を進める
+  const live = useLiveStream(shown?.id ?? null, lastSlot, INITIAL_SLOT, (f) => setSlot(f.slot))
+
+  // 表示する1コマ。配信で届いたものがあればそれを使い、なければ1日分から切り出す
+  const frame = shown ? (live.frame?.slot === slot ? live.frame : frameAt(shown, slot)) : null
 
   // 通信中は操作を止め、失敗したら理由を表示する
   async function load(task: () => Promise<void>) {
@@ -59,6 +71,13 @@ function App() {
       .catch((e: Error) => setError(e.message))
       .finally(() => setBusy(false))
   }, [])
+
+  // 時刻を手で動かしたら、再生を止めて、サーバーにもその時刻を伝える
+  function changeSlot(next: number) {
+    if (live.playing) live.pause()
+    setSlot(next)
+    live.seek(next)
+  }
 
   // シナリオを変えたら、その「施策なし」を表示する
   function changeScenario(code: string) {
@@ -94,17 +113,18 @@ function App() {
   }
 
   function colorOf(b: Building): string {
-    if (shown && !shown.served[b.id][slot]) return BLACKOUT_COLOR
-    if (mode === 'kind' || !shown || NO_HEAT.includes(b.kind_code)) return b.kind.color
-    return heatColor(shown.power_kw[b.id][slot] / shown.peak_kw[b.id])
+    if (!frame) return b.kind.color
+    if (!frame.served[b.id]) return BLACKOUT_COLOR
+    if (mode === 'kind' || NO_HEAT.includes(b.kind_code)) return b.kind.color
+    return heatColor(frame.power_kw[b.id] / shown!.peak_kw[b.id])
   }
 
   function describe(b: Building): string {
     const name = `${b.name} (${b.kind.label})`
-    if (!shown) return name
+    if (!frame) return name
     const label = b.kind_code === 'solar' || b.kind_code === 'substation' ? '供給' : '消費'
-    const power = `${name} ${label} ${Math.round(shown.power_kw[b.id][slot])} kW`
-    return shown.served[b.id][slot] ? power : `${power} ⚠ 停電中`
+    const power = `${name} ${label} ${Math.round(frame.power_kw[b.id])} kW`
+    return frame.served[b.id] ? power : `${power} ⚠ 停電中`
   }
 
   return (
@@ -137,7 +157,7 @@ function App() {
                 busy={busy}
                 slot={slot}
                 onPick={pick}
-                onSlot={setSlot}
+                onSlot={changeSlot}
               />
             )}
           </>
@@ -169,7 +189,33 @@ function App() {
         </div>
 
         <ModePanel mode={mode} onChange={setMode} buildings={buildings} />
-        {shown && <TimePanel day={shown} slot={slot} onChange={setSlot} />}
+
+        {selected && runA && shown && (
+          <div className="panel detail-panel">
+            <BuildingChart
+              building={selected}
+              a={runA}
+              b={runB}
+              shown={shown}
+              slot={slot}
+              onSlot={changeSlot}
+            />
+          </div>
+        )}
+
+        {frame && (
+          <TimePanel
+            frame={frame}
+            lastSlot={lastSlot}
+            connected={live.connected}
+            playing={live.playing}
+            speed={live.speed}
+            onChange={changeSlot}
+            onPlay={live.play}
+            onPause={live.pause}
+            onSpeed={live.setSpeed}
+          />
+        )}
 
         <City
           hour={slot / 4}

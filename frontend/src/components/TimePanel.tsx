@@ -1,39 +1,70 @@
 import { formatNumber, formatTime } from '../format'
-import type { RunDetail } from '../types'
+import type { Frame } from '../types'
 
 type Props = {
-  day: RunDetail
-  slot: number
+  frame: Frame
+  lastSlot: number
+  connected: boolean
+  playing: boolean
+  speed: number
   onChange: (slot: number) => void
+  onPlay: () => void
+  onPause: () => void
+  onSpeed: (speed: number) => void
 }
 
 const kw = (value: number) => `${formatNumber(value)} kW`
 
-// 時刻スライダーと、その時刻の気温・需給を表示する
-export function TimePanel({ day, slot, onChange }: Props) {
-  const balance = day.supply_kw[slot] - day.demand_kw[slot]
-  const blackouts = Object.values(day.served).filter((hours) => !hours[slot]).length
+// 時刻スライダー、再生の操作、その時刻の気温・需給を表示する
+export function TimePanel(props: Props) {
+  const { frame, connected, playing } = props
+  const balance = frame.supply_kw - frame.demand_kw
+  const blackouts = Object.values(frame.served).filter((ok) => !ok).length
 
   return (
     <div className="panel time-panel">
       <div className="stats">
-        <strong>{formatTime(slot)}</strong>
-        <span>気温 {day.temperatures[slot].toFixed(1)}℃</span>
-        <span>需要 {kw(day.demand_kw[slot])}</span>
-        <span>供給 {kw(day.supply_kw[slot])}</span>
+        <strong>{formatTime(frame.slot)}</strong>
+        <span>気温 {frame.temperature.toFixed(1)}℃</span>
+        <span>需要 {kw(frame.demand_kw)}</span>
+        <span>供給 {kw(frame.supply_kw)}</span>
         <span className={balance < 0 ? 'shortage' : ''}>
           {balance < 0 ? `⚠ 不足 ${kw(-balance)}` : `余裕 ${kw(balance)}`}
         </span>
         {blackouts > 0 && <span className="shortage">停電 {blackouts}棟</span>}
       </div>
-      <input
-        type="range"
-        aria-label="時刻"
-        min={0}
-        max={day.temperatures.length - 1}
-        value={slot}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
+
+      <div className="controls">
+        <button
+          className="play"
+          disabled={!connected}
+          onClick={playing ? props.onPause : props.onPlay}
+        >
+          {playing ? '⏸ 一時停止' : '▶ 再生'}
+        </button>
+        {[1, 2, 4].map((value) => (
+          <button
+            key={value}
+            aria-pressed={props.speed === value}
+            onClick={() => props.onSpeed(value)}
+          >
+            {value}×
+          </button>
+        ))}
+        <input
+          type="range"
+          aria-label="時刻"
+          min={0}
+          max={props.lastSlot}
+          value={frame.slot}
+          onChange={(e) => props.onChange(Number(e.target.value))}
+        />
+      </div>
+      <small className={connected ? 'live-on' : 'live-off'}>
+        {connected
+          ? '● サーバーから1時刻ずつ配信中(保存した結果を、配信を模して再生しています)'
+          : '○ 配信に未接続です。つなぎ直しています…'}
+      </small>
     </div>
   )
 }

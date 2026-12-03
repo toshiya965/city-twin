@@ -75,4 +75,65 @@ normal = client.get(f"/runs/{runs[0]['id']}").json()
 check_true("通常日の14時は以前と同じ需要", round(normal["demand_kw"][56]) == 2281)
 check_true("変電所の基準は能力と同じ", normal["peak_kw"]["5"] == 2500)
 
+# WebSocket配信
+import main
+import live
+
+main.SessionLocal = TestSession  # 配信は専用のDB接続を使うので、テスト用に差し替える
+live.TICK_SECONDS = 0.01
+ORIGIN = {"origin": "http://localhost:5173"}
+run_id = normal["id"]
+
+
+def receive_until(ws, predicate, limit=200):
+    messages = []
+    for _ in range(limit):
+        message = ws.receive_json()
+        messages.append(message)
+        if predicate(message):
+            return messages
+    raise AssertionError("条件に合うメッセージが届きません")
+
+
+with client.websocket_connect(f"/ws/runs/{run_id}", headers=ORIGIN) as ws:
+    ws.send_json({"action": "seek", "slot": 0})
+    first = ws.receive_json()
+    check_true("seekで0時の1コマが届く", first["type"] == "frame" and first["slot"] == 0)
+    check_true("1コマに全建物の電力と停電の情報", len(first["power_kw"]) == 23 and len(first["served"]) == 23)
+
+    ws.send_json({"action": "seek", "slot": 56})
+    check_true("seekで、その時刻が1コマ届く", ws.receive_json()["slot"] == 56)
+
+    ws.send_json({"action": "play", "slot": 90})
+    messages = receive_until(ws, lambda m: m["type"] == "end")
+    slots = [m["slot"] for m in messages if m["type"] == "frame"]
+    check_true("再生すると時刻が1つずつ進む", slots == list(range(90, 96)))
+    check_true("最後まで届くとendが来る", messages[-1] == {"type": "end"})
+
+    ws.send_json({"action": "play"})
+    check_true("最後まで再生した後のplayは、最初から", ws.receive_json()["slot"] == 0)
+    ws.send_json({"action": "pause"})
+    ws.send_json({"action": "nonsense", "slot": "x"})  # 不正な命令は無視される
+    ws.send_json({"action": "seek", "slot": 5})
+    after = receive_until(ws, lambda m: m["type"] == "frame" and m["slot"] == 5)
+    check_true("一時停止と不正な命令の後も、seekに応答する", after[-1]["slot"] == 5)
+
+with client.websocket_connect(f"/ws/runs/{run_id}", headers=ORIGIN) as ws:
+    ws.send_json({"action": "seek", "slot": 56})
+    frame = receive_until(ws, lambda m: m["type"] == "frame" and m["slot"] == 56)[-1]
+    check_true("配信の需要は、結果の詳細と同じ", frame["demand_kw"] == normal["demand_kw"][56])
+
+try:
+    with client.websocket_connect(f"/ws/runs/{run_id}", headers={"origin": "http://evil.example"}):
+        raise AssertionError("NG 許可していない接続元が接続できた")
+except Exception as e:
+    check_true("許可していない接続元は拒否する", "AssertionError" not in type(e).__name__)
+
+try:
+    with client.websocket_connect("/ws/runs/999", headers=ORIGIN) as ws:
+        ws.receive_json()
+    raise AssertionError("NG 存在しない結果に接続できた")
+except Exception as e:
+    check_true("存在しない結果は拒否する", "AssertionError" not in type(e).__name__)
+
 print("すべて成功")

@@ -273,8 +273,70 @@ th:first-child {
   gap: 4px 16px;
 }
 
-.time-panel input {
-  width: 100%;
+.time-panel .controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.time-panel .controls input {
+  flex: 1;
+  min-width: 0;
+}
+
+.time-panel .controls button {
+  padding: 4px 8px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.time-panel .controls button[aria-pressed='true'] {
+  background: white;
+  color: black;
+}
+
+.time-panel .controls button.play {
+  min-width: 96px;
+  border-color: #2f81f7;
+  background: #2f81f7;
+}
+
+.time-panel .controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.time-panel small {
+  display: block;
+  font-size: 11px;
+}
+
+.live-on {
+  color: #6fd08c;
+}
+
+.live-off {
+  color: #ffb35c;
+}
+
+/* 選んだ建物の詳細グラフ */
+.detail-panel {
+  left: 16px;
+  bottom: 124px;
+  width: 300px;
+}
+
+.detail-panel .chart {
+  margin: 0;
+}
+
+.chart .peak {
+  stroke: #a9b4c0;
+  stroke-dasharray: 4 3;
 }
 
 .shortage {

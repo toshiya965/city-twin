@@ -1,19 +1,24 @@
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Response, WebSocket
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import Building, SimulationRun
-from runs import InvalidCondition, create_run, load_day
+from live import serve
+from runs import InvalidCondition, build_frames, create_run, load_day
 from scenarios import BUDGET_MAN_YEN, MEASURES, SCENARIOS
 from schemas import BuildingOut, CatalogOut, RunDetailOut, RunIn, RunOut
 
 app = FastAPI()
 
+# 画面のURL。APIの利用を許可する(WebSocketでも、同じ一覧で接続元を確認する)
+ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -73,3 +78,24 @@ def get_run(run_id: int, db: Session = Depends(get_db)):
     if run is None:
         raise HTTPException(status_code=404, detail="実行結果がありません")
     return to_detail(db, run)
+
+
+def read_frames(run_id: int) -> list[dict] | None:
+    """配信する1日分を読み込む。DBの接続は、読み終えたらすぐ閉じる。"""
+    with SessionLocal() as db:
+        run = db.get(SimulationRun, run_id)
+        return None if run is None else build_frames(load_day(db, run))
+
+
+@app.websocket("/ws/runs/{run_id}")
+async def stream_run(websocket: WebSocket, run_id: int):
+    # CORSの設定はWebSocketには効かないので、接続元を自分で確認する
+    if websocket.headers.get("origin") not in ALLOWED_ORIGINS:
+        await websocket.close(code=1008)
+        return
+    frames = await run_in_threadpool(read_frames, run_id)
+    if frames is None:
+        await websocket.close(code=4404)
+        return
+    await websocket.accept()
+    await serve(websocket, frames)

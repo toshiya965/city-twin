@@ -56,4 +56,14 @@ export type RunDetail = Run & {
   peak_kw: Record<number, number> // 建物id → 色分けの基準
 }
 
+// ある1時刻の、街全体の状態。1日分(RunDetail)から切り出すか、配信で届く
+export type Frame = {
+  slot: number
+  temperature: number
+  demand_kw: number
+  supply_kw: number
+  power_kw: Record<number, number>
+  served: Record<number, boolean>
+}
+
 export type ColorMode = 'power' | 'kind'
