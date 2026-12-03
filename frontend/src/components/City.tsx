@@ -3,10 +3,12 @@ import { Canvas } from '@react-three/fiber'
 import { skyAt } from '../sky'
 import type { Building, BuildingLook } from '../types'
 import { BuildingModel } from './city/BuildingModel'
+import { Clouds } from './city/Clouds'
 import { Ground } from './city/Ground'
 
 type Props = {
   hour: number
+  cloudCover: number
   buildings: Building[]
   lookOf: (b: Building, night: number) => BuildingLook // 壁・窓の色と光の強さ
   selectedId: number | null
@@ -14,8 +16,8 @@ type Props = {
 }
 
 // 3D空間の表示だけを担当する
-export function City({ hour, buildings, lookOf, selectedId, onSelect }: Props) {
-  const sky = skyAt(hour)
+export function City({ hour, cloudCover, buildings, lookOf, selectedId, onSelect }: Props) {
+  const sky = skyAt(hour, cloudCover)
 
   return (
     <Canvas shadows="percentage" camera={{ position: [18, 18, 18] }}>
@@ -42,6 +44,7 @@ export function City({ hour, buildings, lookOf, selectedId, onSelect }: Props) {
         <meshStandardMaterial color="#46524a" roughness={1} />
       </mesh>
       <Ground />
+      <Clouds cover={cloudCover} hour={hour} />
 
       {buildings.map((b) => (
         <group

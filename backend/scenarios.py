@@ -13,6 +13,9 @@ class Scenario:
     t_max: float
     # 変電所の制限: (開始時刻, 終了時刻, 能力の割合)。None なら制限なし
     substation_limit: tuple[float, float, float] | None = None
+    # 天気。雲量(0〜1)の基本の量と、時間による揺れの幅
+    cloud_base: float = 0.0
+    cloud_swing: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -33,10 +36,13 @@ class Measure:
 SCENARIOS = {
     s.code: s
     for s in [
-        Scenario("normal", "通常日", 18, 26),
-        Scenario("heatwave", "猛暑日", 28, 36),
-        Scenario("coldwave", "寒波", -2, 7),
-        Scenario("outage", "送電トラブル", 18, 26, substation_limit=(12, 20, 0.5)),
+        Scenario("normal", "通常日", 18, 26, cloud_base=0.25, cloud_swing=0.15),
+        Scenario("heatwave", "猛暑日", 28, 36),  # 快晴
+        Scenario("coldwave", "寒波", -2, 7, cloud_base=0.7, cloud_swing=0.2),
+        Scenario(
+            "outage", "送電トラブル", 18, 26, substation_limit=(12, 20, 0.5),
+            cloud_base=0.25, cloud_swing=0.15,
+        ),
     ]
 }
 
@@ -73,6 +79,9 @@ def total_cost(measure_codes: list[str]) -> int:
     """選んだ施策の導入費用の合計(万円)。同じ施策は1回だけ数える。"""
     return sum(MEASURES[code].cost_man_yen for code in set(measure_codes))
 
+
+# 雲量1(空一面の雲)のとき、太陽光の発電量が減る割合(仮定)
+SOLAR_CLOUD_LOSS = 0.8
 
 # 電力量料金(円/kWh)と CO2 排出係数(kg/kWh)。変電所から受けた電力にかかる
 GRID_PRICE_YEN = 30

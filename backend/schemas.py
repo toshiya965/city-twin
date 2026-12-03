@@ -72,6 +72,7 @@ class RunOut(BaseModel):
 class RunDetailOut(RunOut):
     # 以下の配列は、番号が slot(15分刻みの 0〜95)
     temperatures: list[float]
+    cloud_cover: list[float]  # 雲量(0=快晴 〜 1=空一面の雲)
     demand_kw: list[float]
     supply_kw: list[float]
     power_kw: dict[int, list[float]]

@@ -49,6 +49,7 @@ export type Run = {
 // 実行結果の詳細。配列の番号が slot(15分刻みの 0〜95)
 export type RunDetail = Run & {
   temperatures: number[]
+  cloud_cover: number[] // 雲量(0=快晴 〜 1=空一面の雲)
   demand_kw: number[]
   supply_kw: number[]
   power_kw: Record<number, number[]> // 建物id → 1日分の電力
@@ -60,6 +61,7 @@ export type RunDetail = Run & {
 export type Frame = {
   slot: number
   temperature: number
+  cloud_cover: number
   demand_kw: number
   supply_kw: number
   power_kw: Record<number, number>

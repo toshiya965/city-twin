@@ -50,3 +50,9 @@ def solar_kw(hour:float, peak_kw:float) -> float:
     if 6 <= hour <= 18:
         return peak_kw * sin(pi*(hour - 6) /12)
     return 0.0
+
+
+def cloud_cover(hour: float, base: float, swing: float) -> float:
+    """雲量(0=快晴 〜 1=空一面の雲)を返す。基本の量のまわりを、ゆっくり揺れる(揺れ方は仮定)。"""
+    wave = (sin(hour * 0.7) + sin(hour * 1.9 + 1.3)) / 2  # -1 〜 1
+    return min(1.0, max(0.0, base + swing * wave))

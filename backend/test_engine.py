@@ -78,4 +78,22 @@ check_true("最初に切るのは住宅", all(
     not outage.served[i][s] for i, k in kinds.items() if k == "house" for _, s in cuts[:1]
 ))
 
+# 天気(雲量)
+from dataclasses import replace
+
+from simulation import cloud_cover, solar_kw
+
+clear_normal = simulate_day(CITY, replace(SCENARIOS["normal"], cloud_base=0.0, cloud_swing=0.0), [])
+cold = run("coldwave")
+check_true("雲量は0〜1", all(0 <= c <= 1 for r in (normal, heat, cold) for c in r.cloud_cover))
+check_true("猛暑日は快晴", all(c == 0 for c in heat.cloud_cover))
+check_true("寒波は曇り", sum(cold.cloud_cover) / 96 > 0.5)
+check_true("雲量は時間で揺れる", len(set(round(c, 3) for c in normal.cloud_cover)) > 10)
+check_true("猛暑日の結果は、雲の追加前と同じ", round(heat.summary.shortage_kwh) == 2312)
+check_true("曇りの日は、同じ時刻の供給が減る", normal.supply_kw[48] < clear_normal.supply_kw[48])
+check_true("雲は需要を変えない", normal.demand_kw == clear_normal.demand_kw)
+check_true("夜の供給は雲に関係しない", normal.supply_kw[88] == clear_normal.supply_kw[88])
+check_true("雲量1で発電が2割になる", abs(solar_kw(12, 400) * 0.2 - 80) < 1e-9)
+check_true("雲量の関数は同じ引数で同じ値", cloud_cover(10.5, 0.3, 0.2) == cloud_cover(10.5, 0.3, 0.2))
+
 print("すべて成功")

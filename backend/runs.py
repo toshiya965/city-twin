@@ -58,9 +58,16 @@ def create_run(
         db.execute(
             insert(RunSlot),
             [
-                {"run_id": run.id, "slot": slot, "temperature": t, "demand_kw": d, "supply_kw": s}
-                for slot, (t, d, s) in enumerate(
-                    zip(result.temperatures, result.demand_kw, result.supply_kw)
+                {
+                    "run_id": run.id,
+                    "slot": slot,
+                    "temperature": t,
+                    "cloud_cover": c,
+                    "demand_kw": d,
+                    "supply_kw": s,
+                }
+                for slot, (t, c, d, s) in enumerate(
+                    zip(result.temperatures, result.cloud_cover, result.demand_kw, result.supply_kw)
                 )
             ],
         )
@@ -95,6 +102,7 @@ def build_frames(day: dict) -> list[dict]:
         {
             "slot": slot,
             "temperature": day["temperatures"][slot],
+            "cloud_cover": day["cloud_cover"][slot],
             "demand_kw": day["demand_kw"][slot],
             "supply_kw": day["supply_kw"][slot],
             "power_kw": {id_: values[slot] for id_, values in day["power_kw"].items()},
@@ -129,6 +137,7 @@ def load_day(db: Session, run: SimulationRun) -> dict:
 
     return {
         "temperatures": [s.temperature for s in slots],
+        "cloud_cover": [s.cloud_cover for s in slots],
         "demand_kw": [s.demand_kw for s in slots],
         "supply_kw": [s.supply_kw for s in slots],
         "power_kw": power,

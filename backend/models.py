@@ -64,6 +64,7 @@ class RunSlot(Base):
     )
     slot: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     temperature: Mapped[float]
+    cloud_cover: Mapped[float]
     demand_kw: Mapped[float]
     supply_kw: Mapped[float]
 

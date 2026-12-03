@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 
 from profiles import CUT_ORDER, SUPPLY_KINDS
-from scenarios import GRID_CO2_KG, GRID_PRICE_YEN, Measure, Scenario
-from simulation import power_kw, solar_kw, temperature
+from scenarios import GRID_CO2_KG, GRID_PRICE_YEN, SOLAR_CLOUD_LOSS, Measure, Scenario
+from simulation import cloud_cover, power_kw, solar_kw, temperature
 
 SLOTS_PER_DAY = 96
 SLOT_HOURS = 0.25  # 1 slot = 15分
@@ -30,6 +30,7 @@ class Summary:
 @dataclass
 class DayResult:
     temperatures: list[float]
+    cloud_cover: list[float]
     demand_kw: list[float]
     supply_kw: list[float]
     power_kw: dict[int, list[float]]
@@ -81,7 +82,7 @@ def simulate_day(
     cooling = sum(m.cooling_by for m in measures)
     solar_add = sum(m.solar_add_kw for m in measures)
 
-    temperatures, demand, supply = [], [], []
+    temperatures, clouds, demand, supply = [], [], [], []
     power: dict[int, list[float]] = {b.id: [] for b in buildings}
     served: dict[int, list[bool]] = {b.id: [] for b in buildings}
     grid_kwh = shortage_kwh = 0.0
@@ -93,11 +94,12 @@ def simulate_day(
         if temp > 24:  # 緑化は暑いときだけ効く。24℃より下には冷やさない
             temp = max(24.0, temp - cooling)
 
+        cover = cloud_cover(hour, scenario.cloud_base, scenario.cloud_swing)
         total_demand = total_solar = total_grid = 0.0
         consumers: list[tuple[BuildingSpec, float]] = []
         for b in buildings:
             if b.kind_code == "solar":
-                value = solar_kw(hour, b.capacity_kw + solar_add)
+                value = solar_kw(hour, b.capacity_kw + solar_add) * (1 - SOLAR_CLOUD_LOSS * cover)
                 total_solar += value
             elif b.kind_code == "substation":
                 value = b.capacity_kw
@@ -126,6 +128,7 @@ def simulate_day(
             served[b.id].append(b.id not in cut)
 
         temperatures.append(temp)
+        clouds.append(cover)
         demand.append(total_demand)
         supply.append(total_solar + total_grid)
 
@@ -138,4 +141,4 @@ def simulate_day(
         cost_yen=grid_kwh * GRID_PRICE_YEN,
         co2_kg=grid_kwh * GRID_CO2_KG,
     )
-    return DayResult(temperatures, demand, supply, power, served, summary)
+    return DayResult(temperatures, clouds, demand, supply, power, served, summary)

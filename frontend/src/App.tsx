@@ -233,6 +233,7 @@ function App() {
 
         <City
           hour={slot / 4}
+          cloudCover={frame?.cloud_cover ?? 0}
           buildings={buildings}
           lookOf={lookOf}
           selectedId={selectedId}

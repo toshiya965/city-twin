@@ -11,6 +11,7 @@ export function frameAt(day: RunDetail, slot: number): Frame {
   return {
     slot,
     temperature: day.temperatures[slot],
+    cloud_cover: day.cloud_cover[slot],
     demand_kw: day.demand_kw[slot],
     supply_kw: day.supply_kw[slot],
     power_kw: pick(day.power_kw),
