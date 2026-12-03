@@ -64,6 +64,7 @@ class RunOut(BaseModel):
     peak_demand_kw: float
     shortage_kwh: float
     shortage_slots: int
+    blackout_building_slots: int
     cost_yen: float
     co2_kg: float
 
@@ -74,4 +75,5 @@ class RunDetailOut(RunOut):
     demand_kw: list[float]
     supply_kw: list[float]
     power_kw: dict[int, list[float]]
+    served: dict[int, list[bool]]  # False なら停電
     peak_kw: dict[int, float]  # 色分けの基準

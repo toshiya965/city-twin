@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import Boolean, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -45,6 +45,7 @@ class SimulationRun(Base):
     peak_demand_kw: Mapped[float]
     shortage_kwh: Mapped[float]
     shortage_slots: Mapped[int]
+    blackout_building_slots: Mapped[int]
     cost_yen: Mapped[float]
     co2_kg: Mapped[float]
 
@@ -78,3 +79,4 @@ class Measurement(Base):
     building_id: Mapped[int] = mapped_column(ForeignKey("buildings.id"), primary_key=True)
     slot: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     power_kw: Mapped[float]
+    served: Mapped[bool] = mapped_column(Boolean, default=True)  # False なら停電

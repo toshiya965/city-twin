@@ -1,4 +1,4 @@
-import { HEAT_STOPS } from '../heat'
+import { BLACKOUT_COLOR, HEAT_STOPS } from '../heat'
 import type { Building, ColorMode } from '../types'
 
 type Props = {
@@ -22,6 +22,11 @@ export function ModePanel({ mode, onChange, buildings }: Props) {
         <button aria-pressed={mode === 'kind'} onClick={() => onChange('kind')}>
           種類
         </button>
+      </div>
+
+      <div className="legend-blackout">
+        <span className="swatch" style={{ background: BLACKOUT_COLOR }} />
+        停電中
       </div>
 
       {mode === 'power' ? (

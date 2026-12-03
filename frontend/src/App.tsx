@@ -6,7 +6,7 @@ import { ConditionPanel } from './components/ConditionPanel'
 import { ModePanel } from './components/ModePanel'
 import { TimePanel } from './components/TimePanel'
 import { runLabel } from './format'
-import { heatColor } from './heat'
+import { BLACKOUT_COLOR, heatColor } from './heat'
 import type { Building, Catalog, ColorMode, Run, RunDetail } from './types'
 
 // 電力の色を使わない種類(供給設備と公園は、種類の色のまま)
@@ -94,6 +94,7 @@ function App() {
   }
 
   function colorOf(b: Building): string {
+    if (shown && !shown.served[b.id][slot]) return BLACKOUT_COLOR
     if (mode === 'kind' || !shown || NO_HEAT.includes(b.kind_code)) return b.kind.color
     return heatColor(shown.power_kw[b.id][slot] / shown.peak_kw[b.id])
   }
@@ -102,7 +103,8 @@ function App() {
     const name = `${b.name} (${b.kind.label})`
     if (!shown) return name
     const label = b.kind_code === 'solar' || b.kind_code === 'substation' ? '供給' : '消費'
-    return `${name} ${label} ${Math.round(shown.power_kw[b.id][slot])} kW`
+    const power = `${name} ${label} ${Math.round(shown.power_kw[b.id][slot])} kW`
+    return shown.served[b.id][slot] ? power : `${power} ⚠ 停電中`
   }
 
   return (

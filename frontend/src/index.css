@@ -239,6 +239,15 @@ th:first-child {
   font-size: 12px;
 }
 
+.mode-panel .legend-blackout {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.mode-panel .legend-blackout .swatch {
+  border: 1px solid #888;
+}
+
 .mode-panel ul {
   margin: 0;
   padding: 0;

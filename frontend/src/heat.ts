@@ -8,6 +8,9 @@ export const HEAT_STOPS: [number, string][] = [
   [1.3, '#e53e3e'], // 赤: 基準を大きく超過
 ]
 
+// 停電中の建物の色(明かりが消えた暗い赤茶色)
+export const BLACKOUT_COLOR = '#2a1215'
+
 export function heatColor(ratio: number): string {
   for (let i = 1; i < HEAT_STOPS.length; i++) {
     const [x0, c0] = HEAT_STOPS[i - 1]

@@ -67,7 +67,13 @@ def create_run(
         db.execute(
             insert(Measurement),
             [
-                {"run_id": run.id, "building_id": building_id, "slot": slot, "power_kw": value}
+                {
+                    "run_id": run.id,
+                    "building_id": building_id,
+                    "slot": slot,
+                    "power_kw": value,
+                    "served": result.served[building_id][slot],
+                }
                 for building_id, values in result.power_kw.items()
                 for slot, value in enumerate(values)
             ],
@@ -89,14 +95,16 @@ def load_day(db: Session, run: SimulationRun) -> dict:
         select(RunSlot).where(RunSlot.run_id == run.id).order_by(RunSlot.slot)
     ).all()
     rows = db.execute(
-        select(Measurement.building_id, Measurement.power_kw)
+        select(Measurement.building_id, Measurement.power_kw, Measurement.served)
         .where(Measurement.run_id == run.id)
         .order_by(Measurement.building_id, Measurement.slot)
     ).all()
 
     power: dict[int, list[float]] = {}
-    for building_id, value in rows:
+    served: dict[int, list[bool]] = {}
+    for building_id, value, is_served in rows:
         power.setdefault(building_id, []).append(value)
+        served.setdefault(building_id, []).append(is_served)
 
     # 色分けの基準。消費側は基準ピーク、供給側は1日の最大供給量(施策による増設を含む)
     peak_kw = {
@@ -109,5 +117,6 @@ def load_day(db: Session, run: SimulationRun) -> dict:
         "demand_kw": [s.demand_kw for s in slots],
         "supply_kw": [s.supply_kw for s in slots],
         "power_kw": power,
+        "served": served,
         "peak_kw": peak_kw,
     }

@@ -19,6 +19,7 @@ type Props = {
 const METRICS: { label: string; digits: number; value: (r: Run) => number }[] = [
   { label: '不足した電力量 (kWh)', digits: 0, value: (r) => r.shortage_kwh },
   { label: '不足した時間 (時間)', digits: 2, value: (r) => r.shortage_slots / 4 },
+  { label: '停電した建物 (棟・時間)', digits: 2, value: (r) => r.blackout_building_slots / 4 },
   { label: '総需要 (kWh)', digits: 0, value: (r) => r.demand_kwh },
   { label: '最大需要 (kW)', digits: 0, value: (r) => r.peak_demand_kw },
   { label: '電気料金 (万円/日)', digits: 1, value: (r) => r.cost_yen / 10000 },

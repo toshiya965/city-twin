@@ -13,6 +13,10 @@ PEAK_KW = {
 # 電力を供給する側の種類(これ以外は消費する側)
 SUPPLY_KINDS = {"solar", "substation"}
 
+# 電力が足りないとき、先に停電させる順(小さいほど先に切る)。公園は切らない。
+# これは仮定であり、実際の運用の優先順位ではない。
+CUT_ORDER = ["house", "shop", "office", "school", "hospital"]
+
 # 気温の影響。(冷房の係数, 暖房の係数) = 基準の気温から1℃離れるごとに増える割合
 TEMP_SENSITIVITY = {
     "house": (0.05, 0.04),

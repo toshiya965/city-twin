@@ -41,6 +41,7 @@ export type Run = {
   peak_demand_kw: number
   shortage_kwh: number
   shortage_slots: number
+  blackout_building_slots: number
   cost_yen: number
   co2_kg: number
 }
@@ -51,6 +52,7 @@ export type RunDetail = Run & {
   demand_kw: number[]
   supply_kw: number[]
   power_kw: Record<number, number[]> // 建物id → 1日分の電力
+  served: Record<number, boolean[]> // 建物id → 1日分の、電力が届いたか(false は停電)
   peak_kw: Record<number, number> // 建物id → 色分けの基準
 }
 

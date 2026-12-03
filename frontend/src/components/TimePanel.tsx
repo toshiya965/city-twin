@@ -12,6 +12,7 @@ const kw = (value: number) => `${formatNumber(value)} kW`
 // 時刻スライダーと、その時刻の気温・需給を表示する
 export function TimePanel({ day, slot, onChange }: Props) {
   const balance = day.supply_kw[slot] - day.demand_kw[slot]
+  const blackouts = Object.values(day.served).filter((hours) => !hours[slot]).length
 
   return (
     <div className="panel time-panel">
@@ -23,6 +24,7 @@ export function TimePanel({ day, slot, onChange }: Props) {
         <span className={balance < 0 ? 'shortage' : ''}>
           {balance < 0 ? `⚠ 不足 ${kw(-balance)}` : `余裕 ${kw(balance)}`}
         </span>
+        {blackouts > 0 && <span className="shortage">停電 {blackouts}棟</span>}
       </div>
       <input
         type="range"

@@ -1,7 +1,7 @@
 """1日分のシミュレーション。DBやAPIに依存しない。"""
 from dataclasses import dataclass
 
-from profiles import SUPPLY_KINDS
+from profiles import CUT_ORDER, SUPPLY_KINDS
 from scenarios import GRID_CO2_KG, GRID_PRICE_YEN, Measure, Scenario
 from simulation import power_kw, solar_kw, temperature
 
@@ -22,6 +22,7 @@ class Summary:
     peak_demand_kw: float  # 最大需要
     shortage_kwh: float  # 供給できなかった量
     shortage_slots: int  # 不足した15分の数
+    blackout_building_slots: int  # 停電した建物の、のべ数(棟 × 15分)
     cost_yen: float
     co2_kg: float
 
@@ -32,6 +33,7 @@ class DayResult:
     demand_kw: list[float]
     supply_kw: list[float]
     power_kw: dict[int, list[float]]
+    served: dict[int, list[bool]]  # False なら、その時刻は停電
     summary: Summary
 
 
@@ -52,6 +54,27 @@ def consumer_power(
     )
 
 
+def choose_blackouts(
+    consumers: list[tuple[BuildingSpec, float]], shortage_kw: float
+) -> set[int]:
+    """不足分を賄えるまで、優先度の低い建物から丸ごと停電させる。停電する建物のidを返す。"""
+    if shortage_kw <= 0:
+        return set()
+    rank = {kind: i for i, kind in enumerate(CUT_ORDER)}
+    candidates = sorted(
+        (c for c in consumers if c[0].kind_code in rank),
+        key=lambda c: (rank[c[0].kind_code], -c[0].id),
+    )
+    cut: set[int] = set()
+    covered = 0.0
+    for b, value in candidates:
+        if covered >= shortage_kw:
+            break
+        cut.add(b.id)
+        covered += value
+    return cut
+
+
 def simulate_day(
     buildings: list[BuildingSpec], scenario: Scenario, measures: list[Measure]
 ) -> DayResult:
@@ -60,8 +83,9 @@ def simulate_day(
 
     temperatures, demand, supply = [], [], []
     power: dict[int, list[float]] = {b.id: [] for b in buildings}
+    served: dict[int, list[bool]] = {b.id: [] for b in buildings}
     grid_kwh = shortage_kwh = 0.0
-    shortage_slots = 0
+    shortage_slots = blackout_slots = 0
 
     for slot in range(SLOTS_PER_DAY):
         hour = slot * SLOT_HOURS
@@ -70,6 +94,7 @@ def simulate_day(
             temp = max(24.0, temp - cooling)
 
         total_demand = total_solar = total_grid = 0.0
+        consumers: list[tuple[BuildingSpec, float]] = []
         for b in buildings:
             if b.kind_code == "solar":
                 value = solar_kw(hour, b.capacity_kw + solar_add)
@@ -85,6 +110,7 @@ def simulate_day(
                 value = consumer_power(b, hour, temp, measures)
             if b.kind_code not in SUPPLY_KINDS:
                 total_demand += value
+                consumers.append((b, value))
             power[b.id].append(value)
 
         # 太陽光を優先して使い、足りない分を変電所から受ける
@@ -93,6 +119,11 @@ def simulate_day(
         grid_kwh += used_grid * SLOT_HOURS
         shortage_kwh += shortage * SLOT_HOURS
         shortage_slots += shortage > 0
+
+        cut = choose_blackouts(consumers, shortage)
+        blackout_slots += len(cut)
+        for b in buildings:
+            served[b.id].append(b.id not in cut)
 
         temperatures.append(temp)
         demand.append(total_demand)
@@ -103,7 +134,8 @@ def simulate_day(
         peak_demand_kw=max(demand),
         shortage_kwh=shortage_kwh,
         shortage_slots=shortage_slots,
+        blackout_building_slots=blackout_slots,
         cost_yen=grid_kwh * GRID_PRICE_YEN,
         co2_kg=grid_kwh * GRID_CO2_KG,
     )
-    return DayResult(temperatures, demand, supply, power, summary)
+    return DayResult(temperatures, demand, supply, power, served, summary)

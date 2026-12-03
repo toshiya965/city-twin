@@ -53,6 +53,7 @@ check_true("実行すると201", first.status_code == 201)
 check_true("施策は並べ替えて保存", body["measure_codes"] == ["greening", "peakcut"])
 check_true("導入費用", body["investment_man_yen"] == 5000)
 check_true("96点と23棟", len(body["demand_kw"]) == 96 and len(body["power_kw"]) == 23)
+check_true("停電の情報も返す", len(body["served"]) == 23 and all(len(v) == 96 for v in body["served"].values()))
 check_true("計測値は2208件", count(Measurement) == 2208)
 
 again = post("heatwave", ["greening", "peakcut", "greening"])

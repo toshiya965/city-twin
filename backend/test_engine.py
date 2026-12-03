@@ -44,4 +44,38 @@ solar_set = ["solar", "setpoint", "peakcut"]
 check_true("太陽光の組み合わせも予算内", total_cost(solar_set) <= BUDGET_MAN_YEN)
 check_true("送電トラブルは太陽光の組み合わせが有利", run("outage", *solar_set).summary.shortage_kwh < run("outage", *affordable).summary.shortage_kwh)
 
+# 停電
+kinds = {b.id: b.kind_code for b in CITY}
+check_true("通常日は停電しない", normal.summary.blackout_building_slots == 0)
+check_true("不足すれば停電する", heat.summary.blackout_building_slots > 0)
+check_true("不足がなくなれば停電もなくなる", run("heatwave", *affordable).summary.blackout_building_slots == 0)
+check_true("発電設備と公園は停電しない", all(all(heat.served[i]) for i, k in kinds.items() if k in ("solar", "substation", "park")))
+
+outage = run("outage")
+cuts = [(i, s) for i, k in kinds.items() for s, ok in enumerate(outage.served[i]) if not ok]
+check_true("停電した合計は不足量以上", all(
+    sum(outage.power_kw[i][s] for i, slot in cuts if slot == s)
+    >= max(0, outage.demand_kw[s] - outage.supply_kw[s])
+    for s in range(96)
+))
+order = ["house", "shop", "office", "school", "hospital"]  # 先に切る順
+
+
+def cut_in_priority_order(result):
+    """どの時刻でも、ある種類の建物を切ったなら、それより先に切る種類は全部切っている"""
+    for s in range(96):
+        for j, kind in enumerate(order):
+            if any(not result.served[i][s] for i, k in kinds.items() if k == kind):
+                earlier = order[:j]
+                if not all(not result.served[i][s] for i, k in kinds.items() if k in earlier):
+                    return False
+    return True
+
+
+check_true("優先度の低い建物から順に切る(送電トラブル)", cut_in_priority_order(outage))
+check_true("優先度の低い建物から順に切る(猛暑日)", cut_in_priority_order(heat))
+check_true("最初に切るのは住宅", all(
+    not outage.served[i][s] for i, k in kinds.items() if k == "house" for _, s in cuts[:1]
+))
+
 print("すべて成功")
