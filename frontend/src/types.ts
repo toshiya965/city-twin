@@ -66,4 +66,11 @@ export type Frame = {
   served: Record<number, boolean>
 }
 
+// 建物の見た目。壁は種類や停電を、窓は電力を表す
+export type BuildingLook = {
+  wall: string // 壁と屋根の色
+  window: string // 窓の光の色
+  glow: number // 窓の光の強さ(0 で消灯)
+}
+
 export type ColorMode = 'power' | 'kind'

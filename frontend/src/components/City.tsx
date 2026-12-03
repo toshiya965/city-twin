@@ -1,21 +1,20 @@
 import { OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { skyAt } from '../sky'
-import type { Building } from '../types'
+import type { Building, BuildingLook } from '../types'
 import { BuildingModel } from './city/BuildingModel'
 import { Ground } from './city/Ground'
 
 type Props = {
   hour: number
   buildings: Building[]
-  colorOf: (b: Building) => string // 壁と屋根を染める色
-  glowOf: (b: Building) => number // 窓の明るさ(0〜1)。夜に、電力が多い建物ほど明るい
+  lookOf: (b: Building, night: number) => BuildingLook // 壁・窓の色と光の強さ
   selectedId: number | null
   onSelect: (id: number | null) => void
 }
 
 // 3D空間の表示だけを担当する
-export function City({ hour, buildings, colorOf, glowOf, selectedId, onSelect }: Props) {
+export function City({ hour, buildings, lookOf, selectedId, onSelect }: Props) {
   const sky = skyAt(hour)
 
   return (
@@ -55,8 +54,7 @@ export function City({ hour, buildings, colorOf, glowOf, selectedId, onSelect }:
         >
           <BuildingModel
             building={b}
-            tint={colorOf(b)}
-            glow={sky.night * glowOf(b)}
+            look={lookOf(b, sky.night)}
             selected={b.id === selectedId}
           />
         </group>

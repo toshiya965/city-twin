@@ -36,7 +36,7 @@ export function ModePanel({ mode, onChange, buildings }: Props) {
             <span>少ない</span>
             <span>基準超え</span>
           </div>
-          <small>太陽光・変電所・公園は種類の色</small>
+          <small>窓の色と明るさが電力。停電中は建物全体が暗くなる</small>
         </>
       ) : (
         <ul>

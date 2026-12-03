@@ -8,6 +8,10 @@ export const HEAT_STOPS: [number, string][] = [
   [1.3, '#e53e3e'], // 赤: 基準を大きく超過
 ]
 
+// 2つの色を混ぜる(t=0 で a、t=1 で b)
+export const mixColor = (a: string, b: string, t: number) =>
+  `#${new Color(a).lerp(new Color(b), t).getHexString()}`
+
 // 停電中の建物の色(明かりが消えた暗い赤茶色)
 export const BLACKOUT_COLOR = '#2a1215'
 

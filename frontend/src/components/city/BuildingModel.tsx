@@ -1,16 +1,16 @@
-import type { Building } from '../../types'
+import type { Building, BuildingLook } from '../../types'
 import { Body, Box, Cylinder, Outline, Tree } from './parts'
 
 type Props = {
   building: Building
-  tint: string // 壁と屋根を染める色
-  glow: number // 窓の明るさ(0〜1)
+  look: BuildingLook
   selected: boolean
 }
 
 // 建物の種類ごとの形。高さは、DBの値(building.height)で決まる
-export function BuildingModel({ building: b, tint, glow, selected }: Props) {
-  const body = { tint, glow, selected }
+export function BuildingModel({ building: b, look, selected }: Props) {
+  const body = { look, selected }
+  const tint = look.wall
 
   switch (b.kind_code) {
     case 'house':

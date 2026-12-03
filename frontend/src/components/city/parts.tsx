@@ -1,10 +1,10 @@
 import { Edges } from '@react-three/drei'
+import type { BuildingLook } from '../../types'
 import { useFacade } from './textures'
 
 type Vec3 = [number, number, number]
 
 const FLOOR_HEIGHT = 1 // 1階分の高さ
-const WINDOW_LIGHT = '#ffd89a' // 窓明かりの色
 
 // 影を落とし、影を受ける、色つきの箱
 export function Box(props: {
@@ -66,13 +66,12 @@ type BodyProps = {
   height: number
   base?: number // 地面からの高さ(上に積むときに使う)
   offset?: [number, number] // 建物の中心からのずれ [x, z]
-  tint: string // 壁と屋根を染める色(電力の色)
-  glow: number // 窓の明るさ(0〜1)
+  look: BuildingLook
   selected: boolean
 }
 
 // 窓つきの壁と屋根を持つ、建物の本体
-export function Body({ width, depth, height, base = 0, offset = [0, 0], tint, glow, selected }: BodyProps) {
+export function Body({ width, depth, height, base = 0, offset = [0, 0], look, selected }: BodyProps) {
   const floors = Math.max(1, Math.round(height / FLOOR_HEIGHT))
   const facadeX = useFacade(Math.max(1, Math.round(depth * 1.5)), floors) // x方向を向く面
   const facadeZ = useFacade(Math.max(1, Math.round(width * 1.5)), floors) // z方向を向く面
@@ -82,11 +81,11 @@ export function Body({ width, depth, height, base = 0, offset = [0, 0], tint, gl
       key={index}
       attach={`material-${index}`}
       map={facade.map}
-      color={tint}
+      color={look.wall}
       roughness={0.8}
-      emissive={WINDOW_LIGHT}
+      emissive={look.window}
       emissiveMap={facade.emissiveMap}
-      emissiveIntensity={glow * 1.6}
+      emissiveIntensity={look.glow}
     />
   )
 
@@ -96,7 +95,7 @@ export function Body({ width, depth, height, base = 0, offset = [0, 0], tint, gl
       {/* 面の順番: +x, -x, 屋根, 底, +z, -z */}
       {wall(facadeX, 0)}
       {wall(facadeX, 1)}
-      <meshStandardMaterial attach="material-2" color={tint} roughness={0.9} />
+      <meshStandardMaterial attach="material-2" color={look.wall} roughness={0.9} />
       <meshStandardMaterial attach="material-3" color="#222" />
       {wall(facadeZ, 4)}
       {wall(facadeZ, 5)}

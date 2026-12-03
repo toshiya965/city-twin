@@ -9,10 +9,13 @@ import { TimePanel } from './components/TimePanel'
 import { frameAt } from './frame'
 import { runLabel } from './format'
 import { BLACKOUT_COLOR, heatColor } from './heat'
-import type { Building, Catalog, ColorMode, Run, RunDetail } from './types'
+import type { Building, BuildingLook, Catalog, ColorMode, Run, RunDetail } from './types'
 import { useLiveStream } from './useLiveStream'
 
 const INITIAL_SLOT = 56 // 14:00
+
+const WARM_LIGHT = '#ffd89a' // 窓明かりの色
+const WALL_COLOR = '#d8dce2' // 電力モードの壁の色(すべての建物で共通)
 
 // 電力の色を使わない種類(供給設備と公園は、種類の色のまま)
 const NO_HEAT = ['solar', 'substation', 'park']
@@ -112,17 +115,22 @@ function App() {
     })
   }
 
-  function colorOf(b: Building): string {
-    if (!frame) return b.kind.color
-    if (!frame.served[b.id]) return BLACKOUT_COLOR
-    if (mode === 'kind' || NO_HEAT.includes(b.kind_code)) return b.kind.color
-    return heatColor(frame.power_kw[b.id] / shown!.peak_kw[b.id])
-  }
+  // 建物の見た目。壁は種類と停電、窓は電力を表す
+  function lookOf(b: Building, night: number): BuildingLook {
+    const kind = b.kind.color
+    const off = { wall: kind, window: WARM_LIGHT, glow: 0 }
+    if (!frame || !shown) return off
+    if (!frame.served[b.id]) return { ...off, wall: BLACKOUT_COLOR } // 停電は、建物全体を暗くする
+    if (NO_HEAT.includes(b.kind_code)) return off // 窓のない建物は、種類の色のまま
 
-  // 窓の明るさ。基準ピークに対する電力の割合で決め、停電した建物は消える
-  function glowOf(b: Building): number {
-    if (!frame || !frame.served[b.id] || NO_HEAT.includes(b.kind_code)) return 0
-    return Math.min(1, Math.max(0.2, frame.power_kw[b.id] / shown!.peak_kw[b.id]))
+    const ratio = frame.power_kw[b.id] / shown.peak_kw[b.id]
+    if (mode === 'kind') {
+      // 種類モード: 壁は種類の色。窓は夜だけ、電力に応じた明るさで暖色に光る
+      return { wall: kind, window: WARM_LIGHT, glow: night * Math.min(1, Math.max(0.2, ratio)) * 1.6 }
+    }
+    // 電力モード: 壁は共通の淡い灰色。窓だけが、昼も夜も、電力が多いほど赤く強く光る
+    const level = Math.min(1, Math.max(0, ratio / 1.3)) // 0(少ない)〜1(基準を大きく超える)
+    return { wall: WALL_COLOR, window: heatColor(ratio), glow: (0.3 + 0.7 * level) * (0.9 + 0.5 * night) }
   }
 
   function describe(b: Building): string {
@@ -226,8 +234,7 @@ function App() {
         <City
           hour={slot / 4}
           buildings={buildings}
-          colorOf={colorOf}
-          glowOf={glowOf}
+          lookOf={lookOf}
           selectedId={selectedId}
           onSelect={setSelectedId}
         />
