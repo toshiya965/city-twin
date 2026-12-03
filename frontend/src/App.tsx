@@ -119,6 +119,12 @@ function App() {
     return heatColor(frame.power_kw[b.id] / shown!.peak_kw[b.id])
   }
 
+  // 窓の明るさ。基準ピークに対する電力の割合で決め、停電した建物は消える
+  function glowOf(b: Building): number {
+    if (!frame || !frame.served[b.id] || NO_HEAT.includes(b.kind_code)) return 0
+    return Math.min(1, Math.max(0.2, frame.power_kw[b.id] / shown!.peak_kw[b.id]))
+  }
+
   function describe(b: Building): string {
     const name = `${b.name} (${b.kind.label})`
     if (!frame) return name
@@ -221,6 +227,7 @@ function App() {
           hour={slot / 4}
           buildings={buildings}
           colorOf={colorOf}
+          glowOf={glowOf}
           selectedId={selectedId}
           onSelect={setSelectedId}
         />

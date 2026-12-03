@@ -10,6 +10,7 @@ export type Sky = {
   sunColor: string
   sunIntensity: number
   ambientIntensity: number
+  night: number // 0(昼)〜1(夜)。窓明かりの強さに使う
 }
 
 const mix = (from: string, to: string, t: number) =>
@@ -31,5 +32,6 @@ export function skyAt(hour: number): Sky {
     // 夜でも電力の色が読み取れる明るさは残す
     sunIntensity: 0.35 + 1.15 * daylight,
     ambientIntensity: 0.4 + 0.3 * daylight,
+    night: 1 - daylight,
   }
 }
